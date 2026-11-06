@@ -1,0 +1,33 @@
+LusPikK Data — paquete completo para GitHub Pages
+=================================================
+
+CONTENIDO
+  index.html ......... panel principal (Battles, Teams, Brawlers, Board, Team Scout, Meta Alerts)
+  draftbook/ ......... Draftbook (drafts por cuenta, funciona sin conexión)
+  team-logos/ ........ logos de equipos + default.png (calavera, logo por defecto)
+  brawler-icons/ ..... iconos sueltos
+  favicon.png / .ico . icono de la pestaña
+  .nojekyll .......... necesario para GitHub Pages
+
+CÓMO SUBIRLO
+  1. Entra en tu repositorio "data" de GitHub.
+  2. Entra en la carpeta luspikk-data (si ya existe).
+  3. Add file -> Upload files.
+  4. Arrastra TODO lo de dentro de esta carpeta (no la carpeta entera).
+  5. Commit changes y espera 1-2 minutos.
+  6. Recarga la web con Ctrl+F5.
+
+ENLACES
+  Panel:      https://aitorrrrrr.github.io/data/
+  Draftbook:  https://aitorrrrrr.github.io/data/draftbook/
+
+NOVEDADES DE ESTA VERSIÓN
+  - Los equipos sin logo propio muestran la calavera (team-logos/default.png).
+  - El botón "Change team image" aparece para el administrador en TODOS los equipos,
+    incluidos los nuevos que llegan de Py Excel Magic.
+  - El Draftbook permite repetir el mismo brawler, los bans y picks salen en una
+    sola fila en el móvil y no tiene botones de IA.
+
+CUENTAS
+  Se crean en Supabase -> Authentication -> Users (email = usuario + @draftbook.app,
+  con "Auto Confirm User" marcado). El trigger ya asigna acceso de miembro.
