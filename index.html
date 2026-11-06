@@ -972,7 +972,7 @@ function jsString(v){
   return `decodeURIComponent('${encoded}')`;
 }
 function teamInitials(team){return String(team||'').replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase() || '?';}
-const DEFAULT_TEAM_LOGO="/__l5e/assets-v1/268da582-8fbf-481c-82c7-164406587804/team-skull.png";
+const DEFAULT_TEAM_LOGO="team-logos/default.png";
 const SHARED_TEAM_LOGOS = Object.create(null);
 function teamLogoUrl(team){return SHARED_TEAM_LOGOS[team]||TEAM_LOGOS[team]||DEFAULT_TEAM_LOGO;}
 function teamLogoImg(team,cls='team-logo-mini'){
@@ -4224,7 +4224,7 @@ async function loadTeamImages(){
   });
 }
 window.decorateTeamImage = (team) => {
-  if (!canManageTeamImages(isOwner ? 'owner' : 'member') || !Object.hasOwn(TEAMS, team)) return;
+  if (!canManageTeamImages(isOwner ? 'owner' : 'member')) return;
   const header = document.getElementById('tp-header');
   if (!header || header.querySelector('[data-team-image-upload]')) return;
   const button = document.createElement('button');
