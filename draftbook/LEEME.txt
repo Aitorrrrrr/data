@@ -1,0 +1,17 @@
+Draftbook v11 — GitHub Pages
+
+1. Replace the draftbook folder in your GitHub repository with this one.
+2. Run PERMISOS.sql in the SQL editor of the external database you created
+   for GitHub. This restores the API permissions missing from the earlier SQL;
+   the existing owner-only security policies are kept.
+3. Wait for GitHub Pages to publish, then reload twice for the first update.
+
+Sign in with your owner account. Choose a draft slot, then Manage brawlers.
+Add a name and select an image, or change/delete a previously added character.
+Only custom brawlers can be deleted. Existing draft picks are not erased.
+Images are compressed before saving and custom characters are shared with
+everyone. PNG, JPG and WebP are supported; unreadable files show an error.
+
+Checks: image selection, invalid-image recovery, add, image replacement,
+delete, member visibility and refreshed shared lists were tested with simulated
+accounts. Real owner/member access on your external database was not verified.
