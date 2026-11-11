@@ -2413,6 +2413,10 @@ function recomputeFilters(){
     else if(id==='brawlers')renderBrawlers();
     else if(id==='brawler-search')renderBrawlerSearch();
     else if(id==='team-profile'&&selectedTeamProfile)renderTeamProfile(selectedTeamProfile);
+    else if(id==='bans'&&typeof initBans==='function')initBans();
+    else if(id==='scout'&&typeof initScout==='function')initScout();
+    else if(id==='brawler-profile'&&typeof initBrawlerProfile==='function')initBrawlerProfile();
+    else if(id==='meta'&&typeof renderMeta==='function')renderMeta();
   }
 }
 function applyDateFilter(){
@@ -4182,12 +4186,51 @@ async function syncInner(SRC,useSheet){
 }
 syncFromSheet(false);
 </script>
+<style>
+#auth-gate{position:fixed;inset:0;z-index:10000;background:rgba(5,5,10,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+#auth-gate form{width:100%;max-width:360px;background:var(--bg2,#15151c);border:1px solid var(--border2,#333);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:10px}
+#auth-gate h2{margin:0;font-family:var(--font-accent);letter-spacing:.08em;color:var(--accent)}
+#auth-gate p{margin:0 0 6px;font-size:12px;color:var(--text3)}
+#auth-gate input{padding:11px 12px;border-radius:8px;border:1px solid var(--border2,#333);background:var(--bg,#0b0b0f);color:var(--text,#fff);font-size:14px}
+#auth-gate .ag-err{color:var(--red,#ff5a5a);font-size:12px;min-height:14px}
+#auth-gate button{padding:11px;border-radius:8px;border:0;font-weight:800;cursor:pointer;letter-spacing:.06em}
+#auth-gate .ag-main{background:var(--accent);color:#0a0a0a}
+#auth-gate .ag-guest{background:transparent;color:var(--text2);border:1px solid var(--border2,#333)}
+.nav-tile.locked,.nav-item.locked{opacity:.35;position:relative}
+.nav-tile.locked::before{content:'🔒';position:absolute;top:3px;left:4px;font-size:9px}
+.nav-tile-xl.locked::before{font-size:18px;top:9px;left:11px}
+#auth-chip{position:fixed;top:10px;right:12px;z-index:9000;font-size:11px;font-weight:700;background:var(--bg2,#15151c);border:1px solid var(--border2,#333);border-radius:20px;padding:5px 10px;color:var(--text2);cursor:pointer}
+</style>
+<div id="auth-gate">
+  <form id="ag-form">
+
+    <h2>LUSPIKK DATA</h2>
+    <p>Sign in with your username and password.<br>Add Luispeak in Discord to create an account.</p>
+    <input id="ag-user" placeholder="Username" autocomplete="username">
+    <input id="ag-pass" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="ag-err" id="ag-err"></div>
+    <button class="ag-main" type="submit" id="ag-btn">SIGN IN</button>
+    <button class="ag-guest" type="button" id="ag-guest">Continue as guest (Battles, Teams, Brawlers & Map Board only)</button>
+  </form>
+</div>
+<div id="auth-chip" style="display:none"></div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const sb = createClient('https://c--d8926405-b7ff-4276-b6b0-c884dc7f0d97-prod.lovable.cloud','sb_publishable_zmtz2qfF3EJ6Ct4iTnRRVQ_nCCb6aDc');
-// Acceso libre: sin login, sin bloqueos, sin contraseñas de equipo.
+const PUBLIC = ['battles','teams','brawlers','board','team-profile'];
 const origNavigate = window.navigate;
-window.gotoHome = () => origNavigate('overview');
+const origOpenTeam = window.openTeamProfile;
+let member = false;
+// The account notice must only interrupt when somebody actually clicked a
+// locked button. Background work (auto-sync, startup) is never a "click".
+let lastGesture = 0;
+['pointerdown','keydown'].forEach(ev => document.addEventListener(ev, () => { lastGesture = Date.now(); }, true));
+const lockMsg = () => {
+  if (Date.now() - lastGesture > 1200) return;
+  alert('This section requires an account. Add Luispeak in Discord to create an account.');
+};
+let isOwner = false;
+function canManageTeamImages(role){ return role === 'owner'; }
 async function loadTeamImages(){
   const { data, error } = await sb.from('team_images').select('team_name,storage_path');
   if (error) { console.warn('Team images could not be loaded'); return; }
@@ -4203,10 +4246,134 @@ async function loadTeamImages(){
     img.src = teamLogoUrl(team);
   });
 }
+window.decorateTeamImage = (team) => {
+  if (!canManageTeamImages(isOwner ? 'owner' : 'member')) return;
+  const header = document.getElementById('tp-header');
+  if (!header || header.querySelector('[data-team-image-upload]')) return;
+  const button = document.createElement('button');
+  button.className = 'btn'; button.dataset.teamImageUpload = ''; button.textContent = '📷 Change team image';
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; input.hidden = true;
+  input.setAttribute('aria-label', 'Team image');
+  button.onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file || !isOwner) return;
+    const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    if (!extensions[file.type]) { alert('Choose a PNG, JPG or WebP image.'); input.value = ''; return; }
+    if (file.size > 5 * 1024 * 1024) { alert('The image must be 5 MB or smaller.'); input.value = ''; return; }
+    button.disabled = true; button.textContent = 'Uploading…';
+    const path = crypto.randomUUID() + '.' + extensions[file.type];
+    let uploaded = false;
+    try {
+      const upload = await sb.storage.from('team-images').upload(path, file, { contentType: file.type });
+      if (upload.error) throw upload.error;
+      uploaded = true;
+      const saved = await sb.from('team_images').upsert({ team_name: team, storage_path: path, updated_at: new Date().toISOString() }, { onConflict: 'team_name' });
+      if (saved.error) throw saved.error;
+      uploaded = false;
+      await loadTeamImages();
+      button.textContent = '✓ Image saved';
+    } catch (error) {
+      if (uploaded) await sb.storage.from('team-images').remove([path]);
+      alert('Could not save the image: ' + (error.message || 'Please try again.'));
+      button.textContent = '📷 Change team image';
+    } finally { button.disabled = false; input.value = ''; }
+  };
+  header.append(button, input);
+};
 window.addEventListener('focus', () => { void loadTeamImages(); });
 setInterval(() => { if (!document.hidden) void loadTeamImages(); }, 60000);
 void loadTeamImages();
-origNavigate('overview');
+let unlockKey = 'luspikk_unlock_guest';
+let unlockedTeams = new Set();
+async function loadUnlocks(){
+  const { data: { user } } = await sb.auth.getUser();
+  const day = new Date().toISOString().slice(0,10);
+  unlockKey = 'luspikk_unlock_' + (user ? user.id : 'guest') + '_' + day;
+  unlockedTeams = new Set(JSON.parse(localStorage.getItem(unlockKey) || '[]'));
+}
+async function openCustomTeam(t){
+  await loadUnlocks();
+  if (!isOwner && !unlockedTeams.has(t)) {
+    const { data: names } = await sb.rpc('team_password_names');
+    if (!(names || []).includes(t)) return alert('This team is protected. The admin has not set a password for it yet.');
+    const pw = prompt('Password for ' + t + ':');
+    if (!pw) return;
+    const { data: ok } = await sb.rpc('check_team_password', { _team: t, _password: pw });
+    if (!ok) return alert('Wrong password');
+    unlockedTeams.add(t);
+    localStorage.setItem(unlockKey, JSON.stringify([...unlockedTeams]));
+  }
+  origOpenTeam(t);
+  if (isOwner) {
+    const h = document.getElementById('tp-header');
+    const b = document.createElement('button');
+    b.className = 'btn'; b.style.marginTop = '10px'; b.textContent = '🔒 Set / change team password';
+    b.onclick = async () => {
+      const pw = prompt('New password for ' + t + ' (4+ characters):');
+      if (!pw) return;
+      const { error } = await sb.rpc('set_team_password', { _team: t, _password: pw });
+      alert(error ? error.message : 'Password saved for ' + t);
+    };
+    h.appendChild(b);
+  }
+}
+window.openTeamProfile = (t) => {
+  if (!member && TEAM_REGIONS[t]) return lockMsg();
+  if (String(TEAM_REGIONS[t] || '').toLowerCase() === 'custom') return openCustomTeam(t);
+  origOpenTeam(t);
+};
+window.navigate = (id) => { if (!member && !PUBLIC.includes(id)) return lockMsg(); origNavigate(id); };
+window.gotoHome = () => origNavigate(member ? 'overview' : 'battles');
+['exportExcel','exportMatchdayImage','exportJSON'].forEach(fn => {
+  const o = window[fn]; if (typeof o === 'function') window[fn] = (...a) => member ? o(...a) : lockMsg();
+});
+function applyLocks(){
+  document.querySelectorAll('.nav-tile,.nav-item').forEach(el => {
+    const oc = el.getAttribute('onclick') || '';
+    const m = oc.match(/navigate\('([^']+)'\)/);
+    const locked = !member && (m ? !PUBLIC.includes(m[1]) : /draftbook|export/i.test(oc));
+    el.classList.toggle('locked', locked);
+  });
+  document.querySelectorAll('#nav-teams-list .nav-team-btn[style*="padding-left:22px"]').forEach(el=>el.classList.toggle('locked',!member));
+  const draftTile = document.getElementById('navtile-draftbook');
+  if (draftTile) draftTile.onclick = () => member ? (location.href='/draftbook') : lockMsg();
+  const chip = document.getElementById('auth-chip');
+  chip.style.display = 'block';
+  chip.textContent = member ? 'Sign out' : 'Sign in';
+  chip.onclick = async () => { if (member) { await sb.auth.signOut(); } location.reload(); };
+}
+function enter(isMember){
+  member = isMember;
+  void loadTeamImages();
+  document.getElementById('auth-gate').style.display = 'none';
+  applyLocks();
+  origNavigate(member ? 'overview' : 'battles');
+}
+async function checkMember(){
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return false;
+  const { data } = await sb.from('user_roles').select('role').eq('user_id', user.id);
+  isOwner = !!(data && data.some(r => r.role === 'owner'));
+  sb.rpc('touch_last_seen').then(()=>{}, ()=>{});
+  return !!(data && data.length);
+}
+if (await checkMember()) enter(true);
+document.getElementById('ag-guest').onclick = () => enter(false);
+document.getElementById('ag-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('ag-err'), btn = document.getElementById('ag-btn');
+  const u = document.getElementById('ag-user').value.trim().toLowerCase();
+  const p = document.getElementById('ag-pass').value;
+  if (!u || !p) return;
+  err.textContent = ''; btn.textContent = '...';
+  const { error } = await sb.auth.signInWithPassword({ email: u + '@draftbook.app', password: p });
+  btn.textContent = 'SIGN IN';
+  if (error) { err.textContent = 'Wrong username or password'; return; }
+  if (!(await checkMember())) { await sb.auth.signOut(); err.textContent = 'This account no longer has access'; return; }
+  enter(true);
+};
 </script>
 <style>
 .fx-ripple{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%);pointer-events:none;animation:fxRipple .55s ease-out forwards;z-index:9999}
