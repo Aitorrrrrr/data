@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LusPikK Data</title>
-<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -512,7 +512,7 @@ select:hover,select:focus{border-color:var(--accent);box-shadow:none}
         <div class="nav-tile" id="navtile-brawler-profile" onclick="navigate('brawler-profile')"><span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.7 1.8-2.5 3.2-2.5s2.6.8 3.2 2.5"/><path d="M14.5 10.5h4M14.5 13.5h4"/></svg></span><span class="nav-tile-label">Info</span></div>
         <div class="nav-tile" id="navtile-meta" onclick="navigate('meta')"><span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2.5-6.5 4.5 13 2.5-6.5H21"/></svg></span><span class="nav-tile-label">Meta</span></div>
         <div class="nav-tile" id="navtile-bans" onclick="navigate('bans')"><span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></span><span class="nav-tile-label">Bans</span></div>
-        <div class="nav-tile nav-tile-xl" id="navtile-draftbook" onclick="window.location.href='/draftbook'"><span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2.5H20v19H6.5A2.5 2.5 0 0 1 4 19V5a2.5 2.5 0 0 1 2.5-2.5z"/></svg></span><span class="nav-tile-label">Draftbook</span></div>
+        <div class="nav-tile nav-tile-xl" id="navtile-draftbook" onclick="window.location.href='draftbook/'"><span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2.5H20v19H6.5A2.5 2.5 0 0 1 4 19V5a2.5 2.5 0 0 1 2.5-2.5z"/></svg></span><span class="nav-tile-label">Draftbook</span></div>
       </div>
     </div>
     <div class="nav-section">
@@ -549,6 +549,21 @@ select:hover,select:focus{border-color:var(--accent);box-shadow:none}
   </div>
 
   <!-- OVERVIEW -->
+  <div id="sec-bans" class="section">
+
+    <div class="page-header">
+      <div class="page-title">🚫 BANS</div>
+      <div class="page-sub">Ban rate per brawler by map, team and region · pick a team to see every game with its bans and picks</div>
+    </div>
+    <div class="card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="flex:1;min-width:160px">Map<br><select id="bn-map" onchange="renderBans()" style="width:100%"></select></label>
+      <label style="flex:1;min-width:160px">Team<br><select id="bn-team" onchange="renderBans()" style="width:100%"></select></label>
+      <label style="flex:1;min-width:160px">Region<br><select id="bn-region" onchange="renderBans()" style="width:100%"></select></label>
+    </div>
+    <div id="bn-results"></div>
+  </div>
+
+
   <div id="sec-overview" class="section active">
     <div class="page-header"><div class="page-title">OVERVIEW</div><div class="page-sub">Global view of the competition</div></div>
     <div class="metrics">
@@ -762,19 +777,6 @@ select:hover,select:focus{border-color:var(--accent);box-shadow:none}
     <div id="mc-results"></div>
   </div>
 
-  <div id="sec-bans" class="section">
-    <div class="page-header">
-      <div class="page-title">🚫 BANS</div>
-      <div class="page-sub">Ban rate per brawler by map, team and region · pick a team to see every game with its bans and picks</div>
-    </div>
-    <div class="card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-      <label style="flex:1;min-width:160px">Map<br><select id="bn-map" onchange="renderBans()" style="width:100%"></select></label>
-      <label style="flex:1;min-width:160px">Team<br><select id="bn-team" onchange="renderBans()" style="width:100%"></select></label>
-      <label style="flex:1;min-width:160px">Region<br><select id="bn-region" onchange="renderBans()" style="width:100%"></select></label>
-    </div>
-    <div id="bn-results"></div>
-  </div>
-
   <div id="sec-scout" class="section">
     <div class="page-header">
       <div class="page-title">🎯 TEAM SCOUT</div>
@@ -866,7 +868,7 @@ const BRAWLER_IDS = {"VINCE": 16000110,"COSMO": 16000109,"WENDY": 16000108,"NORI
 function brawlerNorm(n){return (n||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function confDot(n){const c=n>=30?'#3dff8a':n>=10?'#ffd23b':'#ff5a5a',t=n>=30?'Reliable':n>=10?'Indicative':'Few games — unreliable';return `<span title="${t} (${n} games)" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-left:5px;vertical-align:middle;box-shadow:0 0 5px ${c}"></span>`;}
 const CONF_LEGEND='dot = data reliability: 🟢 30+ games · 🟡 10-29 · 🔴 under 10';
-function brawlerImg(n){const id=BRAWLER_IDS[brawlerNorm(n)];return id?`/api/public/img/brawlers/borderless/${id}.png`:'';}
+function brawlerImg(n){const id=BRAWLER_IDS[brawlerNorm(n)];return id?`https://cdn.brawlify.com/brawlers/borderless/${id}.png`:'';}
 window.brawlerImg = brawlerImg;
 // ⚠️ SK, MAD and NOVO have players marked as pending review:
 // there are confirmed roster changes but I don't have the real tag for the
@@ -975,10 +977,10 @@ const MAP_IDS={"Dry Season":15000083,"Hideout":15000022,"Layer Cake":15000082,"H
 const MAP_RENAMES={"beach ball":"Beach Brawl","beach brawl":"Beach Brawl","triple drible":"Triple Dribble","triple dribble":"Triple Dribble","pinhole punt":"Pinhole Punt"};
 function normalizeMapName(name){ name=(name||'').trim(); return MAP_RENAMES[name.toLowerCase()]||name; }
 const MAP_IDS_DYN={};
-function mapImg(name){const id=MAP_IDS[name]||MAP_IDS_DYN[name];return id?`/api/public/img/maps/regular/${id}.png`:'';}
+function mapImg(name){const id=MAP_IDS[name]||MAP_IDS_DYN[name];return id?`https://cdn.brawlify.com/maps/regular/${id}.png`:'';}
 function mapNameWithImg(name,small=false){const src=mapImg(name);return `<span class="map-name-with-img">${src?`<img class="map-thumb${small?' map-thumb-sm':''}" src="${src}" alt="${name}" loading="lazy" onerror="this.style.display='none'">`:''}<span>${name}</span></span>`;}
 const MODE_COLORS={"Brawl Ball":"#3b82f6","Gem Grab":"#a855f7","Knockout":"#ff4d6d","Bounty":"#2be3a0","Hot Zone":"#f97316","Heist":"#a16207"};
-const TEAM_LOGOS={"CR": "/team-logos/163001bd-cr.png", "FENNEL": "/team-logos/cb2a4671-fennel.png", "FRENZY": "/team-logos/da2c9c7f-frenzy.png", "REJECT": "/team-logos/4889eb41-reject.png", "RVL": "/team-logos/d4cb2c08-rvl.webp", "SKC EA": "/team-logos/8d6f6a59-skc-ea.png", "WWL": "/team-logos/8d7651ac-wwl.png", "ZETA": "/team-logos/518c2a99-zeta.png", "BIG": "/team-logos/09852f26-big.png", "BIG CHAL": "/team-logos/a4868e72-big-chal.png", "FUT": "/team-logos/c466d07d-fut.webp", "FUT ACA": "/team-logos/bcaa9dff-fut-aca.webp", "HMB": "/team-logos/7f18e854-hmb.png", "KBP": "/team-logos/0059b1e1-kbp.png", "KOZAKI": "/team-logos/9fa8e364-kozaki.png", "NAVI": "/team-logos/e87fe599-navi.png", "NOVO": "/team-logos/9bef4ec0-novo.png", "Schnitzel": "/team-logos/f77235ab-schnitzel.png", "SK": "/team-logos/56a72721-sk.png", "TH": "/team-logos/94490e88-th.png", "TTM": "/team-logos/e85238a1-ttm.png", "BC*": "/team-logos/0906a638-bc.png", "EX-STMN": "/team-logos/5032d5fc-ex-stmn.png", "KDS": "/team-logos/213f0566-kds.png", "TE": "/team-logos/ed9a5afc-te.png", "TRB": "/team-logos/88ae10c2-trb.png", "Vatic": "/team-logos/5377566a-vatic.png", "BH": "/team-logos/4cc04545-bh.png", "LOUD": "/team-logos/b9080b3d-loud.png", "OS": "/team-logos/9fd05325-os.png", "SKC": "/team-logos/46686f1d-skc.png", "ZURITA": "/team-logos/9ec88e53-zurita.png"};
+const TEAM_LOGOS={"CR": "team-logos/163001bd-cr.png", "FENNEL": "team-logos/cb2a4671-fennel.png", "FRENZY": "team-logos/da2c9c7f-frenzy.png", "REJECT": "team-logos/4889eb41-reject.png", "RVL": "team-logos/d4cb2c08-rvl.webp", "SKC EA": "team-logos/8d6f6a59-skc-ea.png", "WWL": "team-logos/8d7651ac-wwl.png", "ZETA": "team-logos/518c2a99-zeta.png", "BIG": "team-logos/09852f26-big.png", "BIG CHAL": "team-logos/a4868e72-big-chal.png", "FUT": "team-logos/c466d07d-fut.webp", "FUT ACA": "team-logos/bcaa9dff-fut-aca.webp", "HMB": "team-logos/7f18e854-hmb.png", "KBP": "team-logos/0059b1e1-kbp.png", "KOZAKI": "team-logos/9fa8e364-kozaki.png", "NAVI": "team-logos/e87fe599-navi.png", "NOVO": "team-logos/9bef4ec0-novo.png", "Schnitzel": "team-logos/f77235ab-schnitzel.png", "SK": "team-logos/56a72721-sk.png", "TH": "team-logos/94490e88-th.png", "TTM": "team-logos/e85238a1-ttm.png", "BC*": "team-logos/0906a638-bc.png", "EX-STMN": "team-logos/5032d5fc-ex-stmn.png", "KDS": "team-logos/213f0566-kds.png", "TE": "team-logos/ed9a5afc-te.png", "TRB": "team-logos/88ae10c2-trb.png", "Vatic": "team-logos/5377566a-vatic.png", "BH": "team-logos/4cc04545-bh.png", "LOUD": "team-logos/b9080b3d-loud.png", "OS": "team-logos/9fd05325-os.png", "SKC": "team-logos/46686f1d-skc.png", "ZURITA": "team-logos/9ec88e53-zurita.png"};
 let TEAM_COLORS={"FUT":"#e11d48","TTM":"#2be3a0","LENAIN":"#a855f7","HMB":"#f97316","SK":"#38bdf8","TH":"#000000","MAD":"#eab308","KUMA":"#14b8a6","NOVO":"#2563eb","Monaschinas":"#ec4899","RIVAL":"#60a5fa","0PING":"#399bc5","CR":"#2c98d2","Cat walkers":"#1f93df","FENNEL":"#3987c5","FRENZY":"#2c80d2","GALAXY COLLAPSE":"#1f77df","IGM":"#3973c5","INS":"#2c68d2","KCN":"#1f5cdf","REJECT":"#395ec5","RVL":"#2c51d2","RNTX":"#1f40df","SKC EA":"#394ac5","ZETA":"#2c39d2","spoo":"#1f25df","AQL":"#c53939","BC* EU":"#d2322c","BGT EU":"#df2c1f","BIG":"#c54739","FNRS":"#d2432c","FUT ACA":"#df401f","GUGU TEAM":"#c55639","KBP":"#d2542c","KOZAKI":"#df541f","METIZ":"#c56439","NAVI":"#d2652c","OGC":"#df681f","REMICA":"#c57339","REV EU":"#d2762c","S>S":"#df7b1f","Schnitzel":"#c58139","Slice":"#d2872c","SxS":"#df8f1f","TLB":"#c58f39","TLF ACA":"#d2982c","ZENITH":"#dfa31f","David's Aura":"#3cc539","EX-STMN":"#2cd234","FA Homeless":"#1fdf35","Legacy":"#39c552","Lime":"#2cd254","RLM":"#1fdf5a","RLM ACA":"#39c56d","TE":"#2cd275","TRB":"#1fdf80","Vatic":"#39c589","Vic day":"#2cd295","AL":"#c58d39","BH":"#d29c2c","BLD FA":"#dfae1f","ETN":"#c5ab39","LOUD":"#d2bf2c","MFR FA":"#dfd71f","Olimpo":"#c1c539","SKC":"#c1d22c","TTPD FA":"#bddf1f","ZURITA":"#a2c539"};
 
 function jsString(v){
@@ -986,7 +988,7 @@ function jsString(v){
   return `decodeURIComponent('${encoded}')`;
 }
 function teamInitials(team){return String(team||'').replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase() || '?';}
-const DEFAULT_TEAM_LOGO="/team-logos/default.png";
+const DEFAULT_TEAM_LOGO="team-logos/default.png";
 const SHARED_TEAM_LOGOS = Object.create(null);
 function teamLogoUrl(team){return SHARED_TEAM_LOGOS[team]||TEAM_LOGOS[team]||DEFAULT_TEAM_LOGO;}
 function teamLogoImg(team,cls='team-logo-mini'){
@@ -2413,10 +2415,6 @@ function recomputeFilters(){
     else if(id==='brawlers')renderBrawlers();
     else if(id==='brawler-search')renderBrawlerSearch();
     else if(id==='team-profile'&&selectedTeamProfile)renderTeamProfile(selectedTeamProfile);
-    else if(id==='bans'&&typeof initBans==='function')initBans();
-    else if(id==='scout'&&typeof initScout==='function')initScout();
-    else if(id==='brawler-profile'&&typeof initBrawlerProfile==='function')initBrawlerProfile();
-    else if(id==='meta'&&typeof renderMeta==='function')renderMeta();
   }
 }
 function applyDateFilter(){
@@ -4162,16 +4160,14 @@ async function syncFromSheet(silent,useSheet){
   try{ await syncInner(SRC,useSheet); }
   finally{ syncBusy=false; btns.forEach(b=>{b.disabled=false;b.style.opacity='';b.textContent=b.dataset.label;}); }
 }
+const PEM_U='https://edqvvwgceilytenjinaf.supabase.co/rest/v1/',PEM_K='sb_publishable_tG7BHsLMZjxaEwIbMIfQpA_wZsAKTJ6';
+async function pemAll(path){const r=await fetch(PEM_U+path,{headers:{apikey:PEM_K,Range:'0-999',Prefer:'count=exact'},cache:'no-store'});if(!r.ok)throw new Error('Py Excel Magic '+r.status);const first=await r.json();const total=Number((r.headers.get('content-range')||'').split('/')[1])||first.length;const rest=[];for(let f=1000;f<total;f+=1000)rest.push(fetch(PEM_U+path,{headers:{apikey:PEM_K,Range:f+'-'+(f+999)},cache:'no-store'}).then(x=>{if(!x.ok)throw new Error('Py Excel Magic '+x.status);return x.json();}));return [first,...await Promise.all(rest)].flat();}
+function dropLadder(rows){const trio=b=>[...((b.team_a==='RIVAL'?b.players_a:b.players_b)||[])].sort().join(',');const n=new Map();rows.forEach(b=>{if(b.team_a==='RIVAL'||b.team_b==='RIVAL')n.set(trio(b),(n.get(trio(b))||0)+1);});return rows.filter(b=>(b.team_a!=='RIVAL'&&b.team_b!=='RIVAL')||(n.get(trio(b))||0)>=2);}
+async function loadPemRowsBrowser(){const [all,corr]=await Promise.all([pemAll('battles?select=key,battle_at,map,mode,team_a,team_b,brawlers_a,brawlers_b,players_a,players_b,winner,bans_a,bans_b&order=battle_at.desc,key.asc'),pemAll('battle_result_corrections?select=battle_key,winner&order=battle_key.asc')]);const c=new Map();corr.forEach(x=>c.set(x.battle_key,x.winner));return dropLadder(all).map(b=>{const w=c.get(b.key)??b.winner;const at=(b.battle_at||'').replace('T',' ').slice(0,19);const o={map:normalizeMapName(b.map),mode:b.mode,date:at.slice(0,10),battle_time:at,team1_name:b.team_a==='RIVAL'?'':b.team_a,team2_name:b.team_b==='RIVAL'?'':b.team_b,result_team1:w===b.team_a?'victory':w===b.team_b?'defeat':'draw',result_team2:w===b.team_b?'victory':w===b.team_a?'defeat':'draw'};[1,2,3].forEach(j=>{o['team1_player'+j+'_tag']=(b.players_a||[])[j-1]||'';o['team1_player'+j+'_brawler']=(b.brawlers_a||[])[j-1]||'';o['team2_player'+j+'_tag']=(b.players_b||[])[j-1]||'';o['team2_player'+j+'_brawler']=(b.brawlers_b||[])[j-1]||'';o['team1_ban'+j]=(b.bans_a||[])[j-1]||'';o['team2_ban'+j]=(b.bans_b||[])[j-1]||'';});return o;});}
+async function loadSheetRowsBrowser(){const r=await fetch('https://docs.google.com/spreadsheets/d/1vXIeOYL1XoSk1UmLy461JSZ2prhsvChp9D9ZvzVv03Y/export?format=csv');if(!r.ok)throw new Error('Google Sheets '+r.status);const t=await r.text();const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){cell+='"';i++;}else q=false;}else cell+=ch;}else if(ch=='"')q=true;else if(ch==','){row.push(cell);cell='';}else if(ch=='\n'){row.push(cell);rows.push(row);row=[];cell='';}else if(ch!='\r')cell+=ch;}if(cell||row.length){row.push(cell);rows.push(row);}const tb=rows.filter(r=>r.some(c=>c.trim()));const hd=tb[0].map(x=>x.trim().toLowerCase());return tb.slice(1).map(r=>{const o={};hd.forEach((k,i)=>{if(k)o[k]=r[i]||'';});o.map=normalizeMapName(o.map);return o;});}
 async function syncInner(SRC,useSheet){
   try{
-    const res=await fetch('/api/public/battles?t='+Date.now()+(useSheet?'&source=sheet':''),{credentials:'same-origin',cache:'no-store'});
-    if(!res.ok){
-      let msg='HTTP '+res.status;
-      try{ const j=await res.json(); if(j&&j.error) msg=j.error; }catch(e){}
-      throw new Error(msg);
-    }
-    const data=await res.json();
-    const rows=data.rows||[];
+    const rows=useSheet?await loadSheetRowsBrowser():await loadPemRowsBrowser();
     if(!rows.length) throw new Error('No battles yet');
     if(useSheet) buildTeamsFromRows(rows);
     await applyPyExcelTeams();
@@ -4216,7 +4212,7 @@ syncFromSheet(false);
 <div id="auth-chip" style="display:none"></div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const sb = createClient('https://c--d8926405-b7ff-4276-b6b0-c884dc7f0d97-prod.lovable.cloud','sb_publishable_zmtz2qfF3EJ6Ct4iTnRRVQ_nCCb6aDc');
+const sb = createClient('https://boqeqfkulqbmzolfouhe.supabase.co','sb_publishable_QeaCWI_AiIyCl2M8yHbVHQ_MZ56F3Fv');
 const PUBLIC = ['battles','teams','brawlers','board','team-profile'];
 const origNavigate = window.navigate;
 const origOpenTeam = window.openTeamProfile;
@@ -4338,7 +4334,7 @@ function applyLocks(){
   });
   document.querySelectorAll('#nav-teams-list .nav-team-btn[style*="padding-left:22px"]').forEach(el=>el.classList.toggle('locked',!member));
   const draftTile = document.getElementById('navtile-draftbook');
-  if (draftTile) draftTile.onclick = () => member ? (location.href='/draftbook') : lockMsg();
+  if (draftTile) draftTile.onclick = () => member ? (location.href='draftbook/') : lockMsg();
   const chip = document.getElementById('auth-chip');
   chip.style.display = 'block';
   chip.textContent = member ? 'Sign out' : 'Sign in';
@@ -4489,8 +4485,6 @@ select{border-radius:12px;padding:8px 14px}
 </style>
 <script>
 function scSrc(){return (typeof battlesFiltered!=='undefined'&&battlesFiltered.length)?battlesFiltered:battles;}
-
-/* ── BANS ─────────────────────────────────────────────────────────────── */
 function bnRegion(t){return String(TEAM_REGIONS[t]||'').toLowerCase();}
 function initBans(){
   const src=scSrc(),teams=new Set(),maps={},regions=new Set();
