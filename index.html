@@ -4887,6 +4887,244 @@ function renderMeta(){
   }).join('');
   out.innerHTML=html;
 }
+  <!-- === BLOQUE: PATTERNS (2+ BANEOS), WHEN LEFT OPEN & BAN FOR BALANCEADO === -->
+<script>
+(function(){
+  // 1. Añadir la sección a la lista
+  if(typeof SECTIONS !== 'undefined' && !SECTIONS.includes('patterns')){
+    SECTIONS.push('patterns');
+  }
+
+  // 2. Inyectar botón en la barra de navegación y contenedor HTML
+  function setupPatternsUI(){
+    const navBf = document.getElementById('navtile-banfor');
+    if(navBf && !document.getElementById('navtile-patterns')){
+      const btn = document.createElement('div');
+      btn.className = 'nav-tile';
+      btn.id = 'navtile-patterns';
+      btn.setAttribute('onclick', "navigate('patterns')");
+      btn.innerHTML = '<span class="nav-tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 6.5h.01M17.5 6.5h.01M12 17.5h.01"/></svg></span><span class="nav-tile-label">Patterns</span>';
+      navBf.after(btn);
+    }
+
+    const secBans = document.getElementById('sec-bans');
+    if(secBans && !document.getElementById('sec-patterns')){
+      const sec = document.createElement('div');
+      sec.id = 'sec-patterns';
+      sec.className = 'section';
+      sec.innerHTML = `
+        <div class="page-header">
+          <div class="page-title">🔓 DRAFT PATTERNS & WHEN LEFT OPEN</div>
+          <div class="page-sub">Performance of brawlers when left unbanned · 2+ ban combinations and what teams pick afterwards</div>
+        </div>
+        <div class="card" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <label style="flex:1;min-width:160px">Map<br><select id="pt-map" onchange="renderPatterns()" style="width:100%"></select></label>
+          <label style="flex:1;min-width:160px">Team<br><select id="pt-team" onchange="renderPatterns()" style="width:100%"></select></label>
+          <label style="flex:1;min-width:160px">Region<br><select id="pt-region" onchange="renderPatterns()" style="width:100%"></select></label>
+        </div>
+        <div id="pt-results"></div>
+      `;
+      secBans.before(sec);
+    }
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', setupPatternsUI);
+  } else {
+    setupPatternsUI();
+  }
+
+  // 3. Enganchar navegación
+  const oldNavigate = window.navigate;
+  window.navigate = function(id){
+    if(typeof oldNavigate === 'function') oldNavigate(id);
+    if(id === 'patterns') initPatterns();
+  };
+})();
+
+// 4. Inicializador de filtros para Patterns
+window.initPatterns = function(){
+  const src = scSrc(), teams = new Set(), maps = {}, regions = new Set();
+  src.forEach(b => {
+    [b.team_a, b.team_b].forEach(t => {
+      if(t && t !== 'RIVAL'){
+        teams.add(t);
+        const r = bnRegion(t);
+        if(r) regions.add(r);
+      }
+    });
+    if(b.map) maps[b.map] = (maps[b.map] || 0) + 1;
+  });
+  const set = (id, html) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const cur = el.value;
+    el.innerHTML = html;
+    if([...el.options].some(o => o.value === cur)) el.value = cur;
+  };
+  set('pt-map', '<option value="">All maps</option>' + Object.entries(maps).sort((a,b) => b[1] - a[1]).map(([m]) => `<option value="${m}">${m}</option>`).join(''));
+  set('pt-team', '<option value="">All teams</option>' + [...teams].sort((a,b) => a.localeCompare(b)).map(t => `<option value="${t}">${t}</option>`).join(''));
+  set('pt-region', '<option value="">All regions</option>' + [...regions].sort().map(r => `<option value="${r}">${REGION_LABELS[r] || r.toUpperCase()}</option>`).join(''));
+  renderPatterns();
+};
+
+// 5. Renderizado de la nueva sección: When Left Open + Patrones de 2+ baneos
+window.renderPatterns = function(){
+  const mapEl = document.getElementById('pt-map'), teamEl = document.getElementById('pt-team'), regEl = document.getElementById('pt-region'), out = document.getElementById('pt-results');
+  if(!out) return;
+  const map = mapEl ? mapEl.value : '', team = teamEl ? teamEl.value : '', region = regEl ? regEl.value : '';
+
+  const sides = [];
+  scSrc().forEach(b => {
+    if(map && b.map !== map) return;
+    [['a','b'],['b','a']].forEach(([s,o]) => {
+      const t = b['team_'+s];
+      if(t === 'RIVAL' || !t) return;
+      if(team && t !== team) return;
+      if(region && bnRegion(t) !== region) return;
+      sides.push({ b, t, opp: b['team_'+o], bans: b['bans_'+s] || [], picks: b['brawlers_'+s] || [], oppBans: b['bans_'+o] || [], oppPicks: b['brawlers_'+o] || [] });
+    });
+  });
+  const withBans = sides.filter(x => x.bans.length);
+  const n = withBans.length;
+
+  // Apartado A: 🔓 When Left Open
+  const cnt = {};
+  withBans.forEach(x => new Set(x.bans).forEach(bn => cnt[bn] = (cnt[bn] || 0) + 1));
+  const o = {};
+  withBans.forEach(x => {
+    const banned = new Set([...x.bans, ...x.oppBans]), won = x.b.winner === x.t;
+    x.picks.forEach(k => {
+      if(banned.has(k)) return;
+      (o[k] = o[k] || { g: 0, w: 0 }).g++;
+      if(won) o[k].w++;
+    });
+  });
+  const ol = Object.entries(o).map(([k,r]) => ({ k, r, ban: cnt[k] || 0, s: bnScore(r.w, r.g) })).filter(x => x.ban > 0).sort((a,b) => b.ban - a.ban).slice(0, 35);
+
+  let html = `<div class="card" style="margin-bottom:12px"><div class="card-title">🔓 When left open${map ? ' · ' + map : ''}${team ? ' · ' + team : ''}${region ? ' · ' + (REGION_LABELS[region] || region) : ''}</div><div style="font-size:11px;opacity:.6;margin-bottom:8px">Win rate of each banned brawler in the games where it was NOT banned. High ban rate + low open WR = hype ban you can skip · ${CONF_LEGEND}</div>` +
+    (ol.length ? `<div style="overflow-x:auto"><table style="width:100%"><thead><tr><th style="text-align:left">Brawler</th><th>Ban rate</th><th>Picked when open</th><th>WR when open</th><th>Verdict</th></tr></thead><tbody>${ol.map(x => {
+      const wr = 100 * x.r.w / x.r.g, sm = 100 * x.s, br = 100 * x.ban / Math.max(1, n);
+      const v = x.r.g < 5 ? '<span style="opacity:.5">Too few games</span>' : sm >= 53 ? '<b style="color:#ff5a5a">Must ban</b>' : sm <= 47 && br >= 18 ? '<b style="color:#ffd23b">Hype ban</b>' : '<span style="opacity:.7">Situational</span>';
+      return `<tr><td><div style="display:flex;align-items:center;gap:8px"><img src="${brawlerImg(x.k)}" width="26" height="26" style="border-radius:50%" onerror="this.style.display='none'"><b>${x.k}</b></div></td><td style="text-align:center">${br.toFixed(0)}%</td><td style="text-align:center">${x.r.g}${confDot(x.r.g)}</td><td style="text-align:center;color:${scWrColor(wr)}"><b>${wr.toFixed(0)}%</b></td><td style="text-align:center">${v}</td></tr>`;
+    }).join('')}</tbody></table></div>` : '<div style="opacity:.6">No ban data for this filter.</div>') + '</div>';
+
+  // Apartado B: 🧩 Patrones de 2+ baneos -> play Y
+  const pat = {};
+  withBans.forEach(x => {
+    if(!x.bans || x.bans.length < 2) return;
+    const sortedBans = [...new Set(x.bans)].sort();
+    const won = x.b.winner === x.t;
+    for(let i = 0; i < sortedBans.length; i++){
+      for(let j = i + 1; j < sortedBans.length; j++){
+        const b1 = sortedBans[i], b2 = sortedBans[j];
+        const key = b1 + ' + ' + b2;
+        const p = pat[key] = pat[key] || { b1, b2, n: 0, teams: {}, picks: {}, wins: {} };
+        p.n++;
+        p.teams[x.t] = (p.teams[x.t] || 0) + 1;
+        new Set(x.picks).forEach(k => {
+          p.picks[k] = (p.picks[k] || 0) + 1;
+          if(won) p.wins[k] = (p.wins[k] || 0) + 1;
+        });
+      }
+    }
+  });
+
+  const pls = Object.values(pat).filter(p => p.n >= 2).sort((a,b) => b.n - a.n).slice(0, 30);
+  html += `<div class="card"><div class="card-title">🧩 Ban combo (2+ bans) → play Y${team ? ' · ' + team : ''}</div><div style="font-size:11px;opacity:.6;margin-bottom:8px">When a team bans 2 specific brawlers together in the same draft, which brawlers they pick in that game (min. 2 games pattern). Use it to predict enemy comps straight from their ban phase.</div>` +
+    (pls.length ? pls.map(p => {
+      const topPicks = Object.entries(p.picks).sort((a,b) => b[1] - a[1]).slice(0, 5);
+      const teamList = team ? '' : Object.entries(p.teams).sort((a,b) => b[1] - a[1]).slice(0, 3).map(([tm,c]) => `<b>${tm}</b> (${c}×)`).join(', ');
+      return `<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:4px">${bnChips([p.b1, p.b2], true)}</div>
+          <b style="font-size:14px;color:#ff5a5a">${p.b1} + ${p.b2}</b>
+          <span style="opacity:.6;font-size:12px;background:rgba(255,255,255,.06);padding:2px 8px;border-radius:12px">${p.n} games ${confDot(p.n)}</span>
+          ${teamList ? `<span style="opacity:.5;font-size:11px;margin-left:auto">${teamList}</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:6px">
+          <span style="opacity:.5;font-size:12px;font-weight:700">→ Picks:</span>
+          ${topPicks.map(([k,c]) => {
+            const pct = (100 * c / p.n).toFixed(0);
+            const w = p.wins[k] || 0;
+            const wr = (100 * w / c).toFixed(0);
+            return `<div style="display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:3px 8px">
+              <img src="${brawlerImg(k)}" width="22" height="22" style="border-radius:50%" onerror="this.style.display='none'">
+              <span style="font-weight:700;font-size:12px">${k}</span>
+              <b style="color:var(--accent);font-size:12px">${pct}%</b>
+              <span style="opacity:.5;font-size:10px">(${c}g · <span style="color:${scWrColor(Number(wr))}">${wr}%</span>)</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }).join('') : '<div style="opacity:.6">No recurring 2-ban patterns found for this filter (min. 2 games).</div>') + '</div>';
+
+  out.innerHTML = html;
+};
+
+// 6. Limpiar When Left Open de la pantalla de Bans original
+const origRenderBans = window.renderBans;
+window.renderBans = function(){
+  if(typeof origRenderBans === 'function') origRenderBans();
+  const banRes = document.getElementById('bn-results');
+  if(banRes){
+    [...banRes.querySelectorAll('.card')].forEach(c => {
+      const title = c.querySelector('.card-title');
+      if(title && (title.textContent.includes('When left open') || title.textContent.includes('ban X → play Y'))){
+        c.remove();
+      }
+    });
+  }
+};
+
+// 7. Sobrescribir renderBanFor con balance entre Winrate y Pickrate
+window.renderBanFor = function(){
+  const mapEl = document.getElementById('bf-map'), brEl = document.getElementById('bf-br'), out = document.getElementById('bf-results');
+  if(!mapEl || !brEl || !out) return;
+  const map = mapEl.value, br = brEl.value;
+  if(!map || !br){ out.innerHTML = '<div class="card" style="opacity:.7">Choose a map and a brawler.</div>'; return; }
+
+  let g = 0, w = 0, mapTotal = 0; const vs = {}, mapPicks = {};
+  scSrc().forEach(b => {
+    if(b.map !== map) return;
+    mapTotal++;
+    (b.brawlers_a || []).forEach(k => mapPicks[k] = (mapPicks[k] || 0) + 1);
+    (b.brawlers_b || []).forEach(k => mapPicks[k] = (mapPicks[k] || 0) + 1);
+    [['a','b'],['b','a']].forEach(([s,o]) => {
+      if(!(b['brawlers_'+s] || []).includes(br)) return;
+      const won = b.winner === b['team_'+s];
+      g++; if(won) w++;
+      new Set(b['brawlers_'+o]).forEach(e => {
+        const r = vs[e] = vs[e] || { g: 0, w: 0 };
+        r.g++; if(won) r.w++;
+      });
+    });
+  });
+  if(!g){ out.innerHTML = `<div class="card" style="opacity:.7">${br} has no games on ${map}.</div>`; return; }
+  const base = w / g;
+
+  // Threat balanceado: combina cuánto counterea (WR drop) y cuánto se juega en este mapa (pick rate)
+  const list = Object.entries(vs).map(([e,r]) => {
+    const pr = (mapPicks[e] || 0) / Math.max(1, mapTotal);
+    const sm = (r.w + base * 5) / (r.g + 5);
+    const lossRate = 1.0 - sm;
+    const conf = Math.sqrt(r.g / (r.g + 4));
+    const threat = lossRate * Math.sqrt(Math.max(0.01, pr)) * conf;
+    const drop = base - sm;
+    return { e, r, pr, sm, threat, drop };
+  }).sort((a,b) => b.threat - a.threat);
+
+  const bans = list.filter(x => x.drop > 0 && (x.r.g >= 3 || x.pr >= 0.2)).slice(0, 3);
+  let h = `<div class="card" style="margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><img src="${brawlerImg(br)}" width="64" height="64" style="border-radius:12px"><div><div style="font-family:var(--font-display);font-size:22px;font-weight:800">${br} · ${map}</div><div style="opacity:.7">${g} games ${confDot(g)} · <b style="color:${scWrColor(100*base)}">${(100*base).toFixed(0)}% WR</b></div></div></div>`;
+  h += `<div class="card" style="margin-bottom:12px"><div class="card-title">🚫 Recommended bans to play ${br}</div><div style="font-size:11px;opacity:.6;margin-bottom:8px">Balanced between counter strength (WR drop) and popularity on ${map} (pick rate). A rare counter won't steal a ban from a frequent meta threat.</div>` + (bans.length ? `<div style="display:flex;gap:12px;flex-wrap:wrap">${bans.map((x,i) => `<div style="flex:1;min-width:160px;border:1px solid var(--border2);border-radius:12px;padding:12px;text-align:center"><div style="opacity:.5;font-size:11px">BAN ${i+1}</div>${bnChips([x.e],true).replace(/width="30" height="30"/,'width="60" height="60"').replace('flex-wrap:wrap','flex-wrap:wrap;justify-content:center')}<div style="font-weight:800;margin-top:6px">${x.e}</div><div style="font-size:12px;color:${scWrColor(100*x.r.w/x.r.g)}">${br} WR vs: ${(100*x.r.w/x.r.g).toFixed(0)}% (${x.r.g}g) ${confDot(x.r.g)}</div><div style="font-size:11px;opacity:.7;margin-top:3px">Map PR: ${(100*x.pr).toFixed(0)}% · Threat: ${(x.threat*100).toFixed(0)}</div></div>`).join('')}</div>` : '<div style="opacity:.6">No clear threat found — not enough games.</div>') + '</div>';
+  h += `<div class="card"><div class="card-title">All matchups (balanced by pick rate & win rate)</div><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th style="text-align:left">Enemy</th><th>Map PR</th><th>Matchups</th><th>${br} WR vs</th><th>Threat Score</th></tr></thead><tbody>${list.map(x => {
+    const wr = 100 * x.r.w / x.r.g;
+    return `<tr><td><div style="display:flex;align-items:center;gap:8px"><img src="${brawlerImg(x.e)}" width="24" height="24" style="border-radius:50%" onerror="this.style.display='none'"><b>${x.e}</b></div></td><td style="text-align:center"><b>${(100*x.pr).toFixed(0)}%</b></td><td style="text-align:center">${x.r.g}${confDot(x.r.g)}</td><td style="text-align:center;color:${scWrColor(wr)}"><b>${wr.toFixed(0)}%</b></td><td style="text-align:center;font-weight:700;color:${x.threat>=0.25?'#ff5a5a':x.threat>=0.15?'#ffd23b':'inherit'}">${(x.threat*100).toFixed(0)}</td></tr>`;
+  }).join('')}</tbody></table></div></div>`;
+  out.innerHTML = h;
+};
+</script>
+
 </script>
 </body>
 </html>
