@@ -1086,7 +1086,7 @@ const MAP_IDS={"Dry Season":15000083,"Hideout":15000022,"Layer Cake":15000082,"H
 const DEFAULT_MAP_POOL=Object.entries(MAPS).flatMap(([mode,ns])=>ns.map(name=>({name,mode,id:MAP_IDS[name]})));
 (function(){try{const p=JSON.parse(localStorage.getItem('lpk-map-pool')||'null');if(Array.isArray(p)&&p.length){Object.keys(MAPS).forEach(k=>delete MAPS[k]);p.forEach(m=>{(MAPS[m.mode]=MAPS[m.mode]||[]).push(m.name);if(m.id)MAP_IDS[m.name]=m.id;});}}catch(e){}})();
 // Old map names that got renamed in-game — normalizeMapName() below keeps old saved battles matching the new label.
-const MAP_RENAMES={"beach ball":"Beach Brawl","beach brawl":"Beach Brawl","triple drible":"Triple Dribble","triple dribble":"Triple Dribble","pinhole punt":"Pinhole Punt"};
+const MAP_RENAMES={"beach ball":"Beach Brawl","beach brawl":"Beach Brawl","triple drible":"Triple Dribble","triple dribble":"Triple Dribble","pinhole punt":"Pinhole Punt","ring of fire":"Ring of Fire","out in the open":"Out in the Open"};
 function normalizeMapName(name){ name=(name||'').trim(); return MAP_RENAMES[name.toLowerCase()]||name; }
 const MAP_IDS_DYN={};
 function mapImg(name){const id=MAP_IDS[name]||MAP_IDS_DYN[name];return id?`https://cdn.brawlify.com/maps/regular/${id}.png`:'';}
@@ -4896,10 +4896,16 @@ function renderMapPool(){
     const ms=list.filter(m=>m.mode===md).sort((a,b)=>(poolSel.has(b.name)-poolSel.has(a.name))||a.name.localeCompare(b.name));
     if(!ms.length)return '';
     const n=[...poolSel.values()].filter(m=>m.mode===md).length;
-    return `<div class="mp-mode"><div class="mp-mode-h"><img src="https://cdn.brawlify.com/game-modes/regular/${MODE_IDS[md]}.png" alt="" onerror="this.style.display='none'"><b>${md}</b><span>${n} in pool</span></div><div class="mp-list">${ms.map(m=>`<button type="button" class="mp-map${poolSel.has(m.name)?' on':''}" onclick="toggleMapPool(${jsString(m.name)})"><img src="${m.img}" alt="${m.name}" loading="lazy"><span><b>${m.name}</b><small>${m.off?'Out of rotation':'In rotation'}</small></span><i>${poolSel.has(m.name)?'✓':'+'}</i></button>`).join('')}</div></div>`;
+    return `<div class="mp-mode"><div class="mp-mode-h"><img src="https://cdn.brawlify.com/game-modes/regular/${MODE_IDS[md]}.png" alt="" onerror="this.style.display='none'"><b>${md}</b><span>${n} in pool</span></div><div class="mp-list">${ms.map(m=>`<button type="button" class="mp-map${poolSel.has(m.name)?' on':''}" onclick="toggleMapPool(${jsString(m.name)},${jsString(m.mode)})"><img src="${m.img}" alt="${m.name}" loading="lazy"><span><b>${m.name}</b><small>${m.off?'Out of rotation':'In rotation'}</small></span><i>${poolSel.has(m.name)?'✓':'+'}</i></button>`).join('')}</div></div>`;
   }).join('')||'<div class="card">No maps match.</div>';
 }
-function toggleMapPool(name){const m=BRAWLIFY_MAPS.find(x=>x.name===name);if(!m)return;if(poolSel.has(name))poolSel.delete(name);else poolSel.set(name,{name:m.name,mode:m.mode,id:m.id});renderMapPool();}
+function toggleMapPool(name, mode){
+  const m = BRAWLIFY_MAPS.find(x => x.name === name && (!mode || x.mode === mode)) || BRAWLIFY_MAPS.find(x => x.name === name);
+  if(!m) return;
+  if(poolSel.has(m.name)) poolSel.delete(m.name);
+  else poolSel.set(m.name, {name: m.name, mode: m.mode, id: m.id});
+  renderMapPool();
+}
 function resetMapPool(){poolSel=new Map(DEFAULT_MAP_POOL.map(m=>[m.name,m]));renderMapPool();}
 async function saveMapPool(){
   const st=document.getElementById('mp-status');
