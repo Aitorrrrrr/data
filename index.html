@@ -4881,7 +4881,7 @@ async function initMapPool(){
     st.textContent='Loading Brawlify maps…';
     try{const r=await fetch('https://api.brawlapi.com/v1/maps');const d=await r.json();
       BRAWLIFY_MAPS=d.list.filter(m=>POOL_MODES.includes(m.gameMode?.name)).map(m=>({name:normalizeMapName(m.name),mode:m.gameMode.name,id:m.id,img:m.imageUrl,off:!!m.disabled}));
-      {const by=new Map();BRAWLIFY_MAPS.forEach(m=>{const k=m.mode+'|'+m.name,o=by.get(k);if(!o||(o.off&&!m.off)||(o.off===m.off&&m.id>o.id))by.set(k,m);});BRAWLIFY_MAPS=[...by.values()];}
+    {const by=new Map();BRAWLIFY_MAPS.forEach(m=>{const k=m.name,o=by.get(k);if(!o||(o.off&&!m.off)||(o.off===m.off&&m.id>o.id))by.set(k,m);});BRAWLIFY_MAPS=[...by.values()];}
       st.textContent='';
     }catch(e){st.textContent='Brawlify maps could not be loaded. Check your connection and open this page again.';return;}
   }
